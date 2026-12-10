@@ -75,7 +75,7 @@ devices(device_id PK, request_count)
 
 **SQLite, not MongoDB or Redis.** The data is small, fixed-shape, and single-instance — one row per device. MongoDB's flexible-schema strength isn't needed; Redis was not needed at this scale. SQLite needs zero extra infrastructure and fits comfortably on a free-tier VM.
 
-**One model pair for every path.** BYOK and demo traffic use the same primary (`gemini-3.5-flash-lite`) and fallback (`gemini-3.1-flash-lite`), both configurable. A live benchmark (see `docs/decisions/README.md`) showed `3.1-flash-lite` is several times faster to first token than `3.5-flash-lite` with equal accuracy on reading screenshots; the fallback therefore also improves latency when the primary is slow or rate-limited.
+**One model pair for every path.** BYOK and demo traffic use the same primary (`gemini-3.5-flash-lite`) and fallback (`gemini-3.1-flash-lite`), both configurable. In a benchmark both models read an error code from a screenshot correctly in all 12 of 12 rounds (synthetic screenshot, one day, one free-tier key; see [ADR-0007](docs/decisions/0007-langgraph-agent-with-client-held-history.md)). Speed on a free tier turned out to be unpredictable: one test favoured `3.1-flash-lite`, a later one favoured `3.5-flash-lite`. So the fallback is used for failures (rate limit, 5xx, timeout), not for slowness, and no speed claim is made for either model.
 
 **LangGraph, with the conversation held by the client.** The graph is deliberately small (`primary → fallback`), and failures are classified with LangChain's provider-neutral exception types rather than SDK internals. There is no checkpointer: each request carries the turns so far, so the server stores no conversations (a privacy and operations win), and a stale conversation id can no longer break a chat. The client trims history to the server's limits (40 turns, 60,000 characters). The honest trade-off: with one model call per request the framework's benefit is modest today; it earns more once a second tool (screen reading) joins the graph. Models are built per request inside the graph's closures, never passed through graph config, because config can end up in tracing metadata and the models hold the caller's API key.
 
@@ -120,7 +120,7 @@ Configuration is read from environment variables (or `backend/.env`) and validat
 
 ### Tests and CI
 
-`pytest` (backend, 64 tests) covers quota caps including concurrency and rollback, request routing, input validation, the graph's failover rules, error classification, SSE framing and client-disconnect safety; the client's history logic has its own small suite. GitHub Actions runs `ruff` and `pytest` on every push and pull request.
+The backend `pytest` suite covers quota caps including concurrency and rollback, request routing, input validation, the graph's failover rules, error classification, SSE framing, client-disconnect safety, and the screenshot path (validation, how the image reaches both models, log redaction, error replies that do not echo the image). The client has small suites for history trimming and the screenshot helpers, the pointing-evaluation harness has its own tests, and the documentation checker has tests too. GitHub Actions runs `ruff`, the backend, evaluation and client tests, and the documentation checks on every push and pull request. Test counts are deliberately not written here: they go stale, and `docs/status/STATUS.md` records the last run.
 
 ### Distribution
 

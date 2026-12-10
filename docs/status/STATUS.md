@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-10-16
+Last updated: 2026-12-10
 
 This file is the **single place that says where the project is right now**. It is updated at the end of every session
 (see `AGENTS.md` section 6). If it disagrees with the code, one of them is wrong: find out which and fix it.
@@ -74,6 +74,11 @@ screenshot directly). Superseded: ADR-0001, 0002. See the [decision log](../deci
   `docs/runbooks/settings-2026-10-12.md`).
 
 ## Last session
+
+2026-12-10: corrected two stale statements in the README: the claim that `gemini-3.1-flash-lite` is several times faster
+(ADR-0007 itself reverses it: free-tier speed is unpredictable) and the hard-coded test count (now described without numbers).
+Documentation only; nothing else changed since 2026-10-16, and the owner's trial of "Look at my screen" is still pending.
+The table and checks above are from 2026-10-16 and were not re-run.
 
 2026-10-16: built the screen-reading feature (ADR-0010; merged via pull request 3): backend (schema, validation, image to the
 model on both models, redaction filter, 422 that does not echo images), client (capture, switch, privacy notice, payload), 33
